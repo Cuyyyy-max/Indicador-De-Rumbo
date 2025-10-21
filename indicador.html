@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Indicador de Rumbo (Heading Indicator)</title>
+<style>
+  :root{--bg:#071722;--glass:rgba(255,255,255,0.04);--accent:#ffd97a;--text:#e6eef8}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,#021019,#06202a);color:var(--text);display:flex;align-items:center;justify-content:center;padding:18px}
+  .card{width:760px;max-width:98vw;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));border-radius:12px;padding:16px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+  header{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+  h1{font-size:18px;margin:0}
+  p.sub{margin:0;color:#9fb6d6;font-size:13px}
+  .layout{display:flex;gap:16px}
+  .instrument{flex:1;min-width:340px;display:flex;align-items:center;justify-content:center}
+  .controls{width:320px;display:flex;flex-direction:column;gap:12px}
+  .readout{display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--glass);border-radius:10px}
+  .headingVal{font-size:34px;font-weight:700}
+  label{font-size:13px;color:#9fb6d6}
+  input[type=range]{width:100%}
+  input[type=number]{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--text)}
+  .btns{display:flex;gap:8px}
+  button{padding:8px 10px;border-radius:8px;border:none;background:var(--accent);color:#012332;font-weight:600;cursor:pointer}
+  button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text)}
+  footer{font-size:12px;color:#9fb6d6}
+  @media (max-width:760px){.layout{flex-direction:column}.controls{width:100%}}
+</style>
+</head>
+<body>
+  <div class="card">
+    <header>
+      <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(180deg,#0f2b3a,#06202a);display:flex;align-items:center;justify-content:center">🧭</div>
+      <div>
+        <h1>Indicador de Rumbo (Heading Indicator)</h1>
+        <p class="sub">Instrumento estilo "directional gyro" — gira la rosa de rumbos; la silueta del avión se mantiene fija.</p>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="instrument">
+        <!-- SVG heading instrument -->
+        <svg id="headingSvg" viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg" width="380" height="380" role="img" aria-label="Indicador de rumbo">
+          <defs>
+            <linearGradient id="bezelGrad" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#222"/>
+              <stop offset="100%" stop-color="#041a1f"/>
+            </linearGradient>
+          </defs>
+
+          <!-- bezel -->
+          <circle cx="210" cy="210" r="200" fill="#071722" stroke="#0f3b50" stroke-width="6"/>
+
+          <!-- rotating compass card group (centered at 210,210) -->
+          <g id="cardGroup" transform="translate(210,210)">
+            <circle cx="0" cy="0" r="180" fill="#061722" />
+
+            <!-- ticks and numbers will be injected by JS into this group -->
+            <g id="ticks"></g>
+
+            <!-- small inner circle to mask numbers slightly -->
+            <circle cx="0" cy="0" r="120" fill="none"/>
+          </g>
+
+          <!-- fixed aircraft silhouette and heading index -->
+          <g transform="translate(210,210)">
+            <!-- fixed airplane marker -->
+            <g>
+              <path d="M -18 -20 L 0 -38 L 18 -20 L 6 -20 L 6 24 L -6 24 L -6 -20 Z" fill="#ffd97a" opacity="0.95"/>
+              <rect x="-2" y="-2" width="4" height="4" rx="1" ry="1" fill="#061722"/>
+            </g>
+
+            <!-- top index (heading bug style) -->
+            <path d="M 0 -180 L -10 -162 L 10 -162 Z" fill="#ffd97a"/>
+
+            <!-- roll of fixed frame (decorative) -->
+            <circle cx="0" cy="0" r="196" fill="none" stroke="#0b3a4c" stroke-width="6"/>
+          </g>
+
+          <!-- glass reflection -->
+          <ellipse cx="210" cy="120" rx="130" ry="30" fill="white" opacity="0.03" />
+        </svg>
+      </div>
+
+      <aside class="controls">
+        <div class="readout">
+          <div>
+            <div class="headingVal" id="headingRead">360°</div>
+            <div class="units">Rumbo</div>
+          </div>
+          <div style="text-align:right">
+            <div class="hint">Notación</div>
+            <div id="compassLabel">N</div>
+          </div>
+        </div>
+
+        <div>
+          <label for="headingRange">Ajustar rumbo: <span id="headValue">0</span>°</label>
+          <input id="headingRange" type="range" min="0" max="359.9" step="0.1" value="0">
+        </div>
+
+        <div class="row">
+          <label style="min-width:84px">Ingresar (°)</label>
+          <input id="headingNumber" type="number" min="0" max="359.9" step="0.1" value="0">
+        </div>
+
+        <div class="row btns">
+          <button id="northBtn" title="Ir a Norte (0°)">Norte</button>
+          <button id="leftBtn" class="secondary" title="-10°">-10°</button>
+          <button id="rightBtn" class="secondary" title="+10°">+10°</button>
+        </div>
+
+        <div class="hint">Flechas ← → ajustan 1°. Home = 0° (Norte).</div>
+        <footer>Demo interactiva — decime si querés salida para sensores o estilo más realista.</footer>
+      </aside>
+    </div>
+  </div>
+
+<script>
+  const cardGroup = document.getElementById('cardGroup');
+  const ticks = document.getElementById('ticks');
+  const headingRange = document.getElementById('headingRange');
+  const headingNumber = document.getElementById('headingNumber');
+  const headValue = document.getElementById('headValue');
+  const headingRead = document.getElementById('headingRead');
+  const compassLabel = document.getElementById('compassLabel');
+  const leftBtn = document.getElementById('leftBtn');
+  const rightBtn = document.getElementById('rightBtn');
+  const northBtn = document.getElementById('northBtn');
+
+  let heading = 0; // 0..359.9 degrees, 0 = North
+
+  function clamp360(v){
+    v = v % 360; if(v < 0) v += 360; return v;
+  }
+
+  // Build ticks: major every 30°, minor every 10°
+  function buildTicks(){
+    ticks.innerHTML = '';
+    for(let deg = 0; deg < 360; deg += 5){
+      const isMajor30 = (deg % 30 === 0);
+      const isMinor10 = (deg % 10 === 0) && !isMajor30;
+      const len = isMajor30 ? 18 : (isMinor10 ? 12 : 6);
+      const strokeWidth = isMajor30 ? 2.4 : (isMinor10 ? 1.6 : 1);
+
+      const rad = deg * Math.PI / 180;
+      // outer radius 150
+      const outer = 150;
+      const inner = outer - len;
+      const x1 = Math.sin(rad) * outer;
+      const y1 = -Math.cos(rad) * outer;
+      const x2 = Math.sin(rad) * inner;
+      const y2 = -Math.cos(rad) * inner;
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1', x1);
+      line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2);
+      line.setAttribute('y2', y2);
+      line.setAttribute('stroke','#dbefff');
+      line.setAttribute('stroke-width', strokeWidth);
+      ticks.appendChild(line);
+
+      if(isMajor30){
+        // label (N,30,60,... or numbers with leading zeros removed)
+        let label = '';
+        if(deg === 0) label = 'N';
+        else if(deg === 90) label = 'E';
+        else if(deg === 180) label = 'S';
+        else if(deg === 270) label = 'W';
+        else label = String(deg);
+
+        const tx = Math.sin(rad) * (inner - 18);
+        const ty = -Math.cos(rad) * (inner - 18) + 6;
+        const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+        txt.setAttribute('x', tx);
+        txt.setAttribute('y', ty);
+        txt.setAttribute('text-anchor','middle');
+        txt.setAttribute('font-size','18');
+        txt.setAttribute('fill','#cfe9ff');
+        txt.setAttribute('font-family','monospace');
+        txt.textContent = label;
+        ticks.appendChild(txt);
+      }
+    }
+  }
+
+  function updateUI(){
+    // The instrument rotates the compass card so the numbers move; airplane marker fixed.
+    // Rotate by negative heading so that 0 (N) appears at top when heading=0
+    const rot = -heading;
+    cardGroup.setAttribute('transform', `translate(210,210) rotate(${rot})`);
+
+    const displayHeading = Math.round(clamp360(heading));
+    headingRead.textContent = `${displayHeading}°`;
+    headValue.textContent = heading.toFixed(1);
+
+    // Compass label
+    const h = Math.round(clamp360(heading));
+    if(h === 0) compassLabel.textContent = 'N';
+    else if(h === 90) compassLabel.textContent = 'E';
+    else if(h === 180) compassLabel.textContent = 'S';
+    else if(h === 270) compassLabel.textContent = 'W';
+    else compassLabel.textContent = '';
+
+    headingRange.value = heading.toFixed(1);
+    headingNumber.value = heading.toFixed(1);
+  }
+
+  // events
+  headingRange.addEventListener('input', (e)=>{ heading = clamp360(parseFloat(e.target.value)); updateUI(); });
+  headingNumber.addEventListener('change', (e)=>{ heading = clamp360(parseFloat(e.target.value)||0); updateUI(); });
+  leftBtn.addEventListener('click', ()=>{ heading = clamp360(heading - 10); updateUI(); });
+  rightBtn.addEventListener('click', ()=>{ heading = clamp360(heading + 10); updateUI(); });
+  northBtn.addEventListener('click', ()=>{ heading = 0; updateUI(); });
+
+  window.addEventListener('keydown', (ev)=>{
+    if(ev.key === 'ArrowLeft'){ heading = clamp360(heading - 1); updateUI(); ev.preventDefault(); }
+    if(ev.key === 'ArrowRight'){ heading = clamp360(heading + 1); updateUI(); ev.preventDefault(); }
+    if(ev.key === 'Home'){ heading = 0; updateUI(); }
+  });
+
+  // Initialize
+  buildTicks();
+  updateUI();
+
+  // Optional small API for console/tests
+  window.setHeading = (deg)=>{ heading = clamp360(deg); updateUI(); };
+</script>
+</body>
+</html>
